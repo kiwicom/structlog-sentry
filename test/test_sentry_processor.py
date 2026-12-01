@@ -6,8 +6,14 @@ import sentry_sdk
 from sentry_sdk.integrations.logging import LoggingIntegration
 from structlog_sentry import SentryProcessor
 
+SENTRY_SDK_V3 = int(sentry_sdk.VERSION.split(".")[0]) >= 3
+
+# Keep the standard logging integration from adding its own events and
+# breadcrumbs. sentry-sdk 3.0 moved breadcrumbs from `level` to `breadcrumb_level`.
 INTEGRATIONS = [
-    LoggingIntegration(event_level=None, level=None),
+    LoggingIntegration(event_level=None, breadcrumb_level=None, level=None)
+    if SENTRY_SDK_V3
+    else LoggingIntegration(event_level=None, level=None),
 ]
 
 # Register custom log level
@@ -48,7 +54,7 @@ class CaptureTransport(sentry_sdk.Transport):
 def _local_variables_option(include: bool) -> dict:
     # sentry-sdk 3.0 replaced `include_local_variables` with
     # `data_collection["stack_frame_variables"]`.
-    if int(sentry_sdk.VERSION.split(".")[0]) >= 3:
+    if SENTRY_SDK_V3:
         return {"data_collection": {"stack_frame_variables": include}}
     return {"include_local_variables": include}
 

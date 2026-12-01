@@ -168,8 +168,9 @@ structlog.configure(
 
 If you want to configure `structlog` to format the output as **JSON** (maybe for
 [elk-stack](https://www.elastic.co/elk-stack)) you have to disable standard logging
-integration in Sentry SDK by passing the `LoggingIntegration(event_level=None, level=None)`
-instance to `sentry_sdk.init` method. This prevents duplication of an event reported to sentry:
+integration in Sentry SDK by passing a `LoggingIntegration` instance with events and
+breadcrumbs turned off to `sentry_sdk.init` method. This prevents duplication of events and
+breadcrumbs reported to sentry:
 
 ```python
 from sentry_sdk.integrations.logging import LoggingIntegration
@@ -177,13 +178,21 @@ from sentry_sdk.integrations.logging import LoggingIntegration
 
 INTEGRATIONS = [
     # ... other integrations
-    LoggingIntegration(event_level=None, level=None),
+    # sentry-sdk 3.x
+    LoggingIntegration(event_level=None, breadcrumb_level=None, level=None),
+    # sentry-sdk 2.x
+    # LoggingIntegration(event_level=None, level=None),
 ]
 
 sentry_sdk.init(integrations=INTEGRATIONS)
 ```
 
 This integration tells `sentry_sdk` to _ignore_ standard logging and captures the events manually.
+
+In sentry-sdk 3.x, `breadcrumb_level` controls breadcrumbs and `level` controls Sentry Logs.
+sentry-sdk 2.x has no `breadcrumb_level` argument, and its `level` controls breadcrumbs.
+If you want to send standard logging records as Sentry Logs on sentry-sdk 3.x, keep `level`
+at its default.
 
 ## Testing
 
