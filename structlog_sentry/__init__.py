@@ -113,8 +113,12 @@ class SentryProcessor:
         elif record and hasattr(record, "name"):
             logger_name = record.name
 
-        if not logger_name and logger and hasattr(logger, "name"):
-            logger_name = logger.name
+        if not logger_name and logger:
+            # Some loggers (e.g. structlog's CapturingLogger) return a method for any
+            # attribute, so make sure that this is really a name.
+            name = getattr(logger, "name", None)
+            if isinstance(name, str):
+                logger_name = name
 
         return logger_name
 
