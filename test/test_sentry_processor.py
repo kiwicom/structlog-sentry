@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import pytest
 import sentry_sdk
 from sentry_sdk.integrations.logging import LoggingIntegration
+from structlog.testing import CapturingLogger
 from structlog_sentry import SentryProcessor
 
 SENTRY_SDK_V3 = int(sentry_sdk.VERSION.split(".")[0]) >= 3
@@ -443,3 +444,16 @@ def test_event_context_comes_from_its_own_line_when_threads_interleave():
     assert event["contexts"]["structlog"]["event"] == "a_failed"
     assert event["contexts"]["structlog"]["request_id"] == "a"
     assert event["tags"]["request_id"] == "a"
+
+
+def test_sentry_logger_with_dynamic_attributes(sentry_events):
+    """Structlog's CapturingLogger returns a method for any attribute, also for name."""
+    event_data = {"level": "error", "event": "message"}
+    logger = CapturingLogger()
+    processor = SentryProcessor(event_level=logging.ERROR)
+
+    assert processor._get_logger_name(logger=logger, event_dict=event_data) is None
+
+    processor(logger, "error", event_data.copy())
+
+    assert_event_dict(event_data, sentry_events)
